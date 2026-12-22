@@ -1,0 +1,156 @@
+name: CI/CD AgendaTurnos
+
+# Disparadores: valida cambios antes del merge (pull_request) y vuelve a validar
+# la versión integrada cuando llega a main (push). workflow_dispatch permite repetir manualmente.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# DevSecOps: el token automático solo necesita leer el contenido del repositorio.
+permissions:
+  contents: read
+
+# Evita que dos ejecuciones de la misma referencia se superpongan.
+concurrency:
+  group: agendaturnos-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE_NAME: agendaturnos
+
+jobs:
+  build:
+    name: Build | Construir imagen
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout | Obtener repositorio
+        uses: actions/checkout@v7
+
+      - name: Validar archivos obligatorios
+        run: |
+          test -f src/index.html
+          test -f src/verificacion.html
+          test -f Dockerfile
+          test -f compose.yaml
+
+      - name: Validar Docker Compose
+        run: docker compose config
+
+      - name: Construir imagen Docker
+        run: docker build --tag "${IMAGE_NAME}:${GITHUB_SHA}" .
+
+  test:
+    name: Test | Verificar contenido y servicio
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout | Obtener repositorio
+        uses: actions/checkout@v7
+
+      # Cada job usa un runner limpio; por eso se construye nuevamente la imagen para las pruebas.
+      - name: Construir imagen para pruebas
+        run: docker build --tag "${IMAGE_NAME}:test" .
+
+      - name: Levantar contenedor de prueba
+        run: docker run -d --name agendaturnos-test -p 127.0.0.1:8080:80 "${IMAGE_NAME}:test"
+
+      - name: Esperar disponibilidad
+        run: |
+          for intento in {1..12}; do
+            if curl --fail --silent http://localhost:8080/verificacion.html > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs agendaturnos-test
+          exit 1
+
+      - name: Comprobar contenido de la página principal
+        run: |
+          curl --fail --silent http://localhost:8080/ | grep -q "AgendaTurnos"
+          curl --fail --silent http://localhost:8080/ | grep -q "Especialidades"
+          curl --fail --silent http://localhost:8080/ | grep -q "Solicitar hora"
+
+      - name: Comprobar ruta verificacion.html
+        run: |
+          curl --fail --silent http://localhost:8080/verificacion.html | grep -q "SERVICIO OPERATIVO"
+
+      - name: Comprobar respuesta 404 esperada
+        run: |
+          STATUS=$(curl --silent --output /dev/null --write-out "%{http_code}" http://localhost:8080/ruta-inexistente)
+          test "$STATUS" = "404"
+
+      # if: always() conserva evidencia diagnóstica incluso si una comprobación previa falla.
+      - name: Mostrar logs del contenedor
+        if: always()
+        run: docker logs agendaturnos-test || true
+
+      - name: Limpiar contenedor de prueba
+        if: always()
+        run: docker rm -f agendaturnos-test || true
+
+  deploy:
+    name: Deploy | Despliegue simulado y controlado
+    needs: test
+    # El despliegue no se ejecuta en Pull Requests; solo una versión integrada en main puede avanzar.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: development
+    steps:
+      - name: Checkout | Obtener versión aprobada
+        uses: actions/checkout@v7
+
+      - name: Preparar carpeta de evidencias
+        run: mkdir -p evidencias
+
+      - name: Levantar servicio con Docker Compose
+        run: docker compose up -d --build
+
+      - name: Esperar verificación operativa
+        run: |
+          for intento in {1..12}; do
+            if curl --fail --silent http://localhost:8080/verificacion.html \
+              | tee evidencias/verificacion.html > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+
+      - name: Comprobar estado y rutas
+        run: |
+          docker compose ps | tee evidencias/compose-ps.txt
+          curl --fail --silent http://localhost:8080/ > evidencias/index.html
+          curl --fail --silent http://localhost:8080/verificacion.html > evidencias/verificacion-respuesta.html
+          echo "404 esperado: $(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:8080/ruta-inexistente)" \
+            | tee evidencias/ruta-inexistente.txt
+
+      - name: Generar carga controlada
+        run: |
+          : > evidencias/respuestas.txt
+          for i in {1..30}; do
+            curl --silent --output /dev/null --write-out "%{http_code} %{time_total}\n" \
+              http://localhost:8080/ >> evidencias/respuestas.txt
+          done
+
+      - name: Capturar métricas y logs
+        if: always()
+        run: |
+          ID=$(docker compose ps -q agendaturnos)
+          docker stats --no-stream "$ID" > evidencias/docker-stats.txt || true
+          docker logs --timestamps agendaturnos-web > evidencias/docker-logs.txt 2>&1 || true
+
+      - name: Publicar artefacto de evidencias
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidencias-agendaturnos-${{ github.run_number }}
+          path: evidencias/
+          retention-days: 14
+
+      - name: Limpiar entorno
+        if: always()
+        run: docker compose down --volumes

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AgendaTurnos: portal académico estático para información y solicitud simulada de horas médicas.">
+  <title>AgendaTurnos | Portal de horas médicas</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#inicio" aria-label="AgendaTurnos, volver al inicio">
+      <span class="brand-mark" aria-hidden="true">AT</span>
+      <span>
+        <strong>AgendaTurnos</strong>
+        <small>Portal de atención ambulatoria</small>
+      </span>
+    </a>
+    <nav aria-label="Navegación principal">
+      <a href="#especialidades">Especialidades</a>
+      <a href="#horarios">Horarios</a>
+      <a href="#solicitud">Solicitar hora</a>
+      <a href="verificacion.html" class="nav-status">Verificar servicio</a>
+    </nav>
+  </header>
+
+  <main id="inicio">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">CENTROS DE ATENCIÓN AMBULATORIA</p>
+        <h1 id="hero-title">Tu atención comienza con una hora clara y disponible.</h1>
+        <p class="hero-text">Consulta especialidades, revisa horarios simulados y registra una solicitud de demostración desde un único portal.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#solicitud">Solicitar hora</a>
+          <a class="button secondary" href="#especialidades">Ver especialidades</a>
+        </div>
+      </div>
+      <div class="hero-panel" aria-label="Resumen del servicio">
+        <div class="status-card">
+          <span id="serviceDot" class="status-dot checking" aria-hidden="true"></span>
+          <div>
+            <small>Estado general</small>
+            <strong id="serviceStatus" aria-live="polite">Verificando...</strong>
+          </div>
+        </div>
+        <div class="hero-stat-grid">
+          <div><strong>6</strong><span>Especialidades</span></div>
+          <div><strong>12</strong><span>Horarios simulados</span></div>
+          <div><strong>8080</strong><span>Puerto local</span></div>
+          <div><strong>v1.0</strong><span>Versión académica</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="especialidades" aria-labelledby="especialidades-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">ATENCIÓN DISPONIBLE</p><h2 id="especialidades-title">Especialidades</h2></div>
+        <p>Información ficticia utilizada exclusivamente para esta evaluación académica.</p>
+      </div>
+      <div class="specialty-grid">
+        <article class="specialty"><span aria-hidden="true">MG</span><h3>Medicina General</h3><p>Orientación inicial y control ambulatorio.</p></article>
+        <article class="specialty"><span aria-hidden="true">PD</span><h3>Pediatría</h3><p>Atención general para niñas, niños y adolescentes.</p></article>
+        <article class="specialty"><span aria-hidden="true">GI</span><h3>Ginecología</h3><p>Atención ambulatoria y controles preventivos.</p></article>
+        <article class="specialty"><span aria-hidden="true">TR</span><h3>Traumatología</h3><p>Evaluación de molestias músculo-esqueléticas.</p></article>
+        <article class="specialty"><span aria-hidden="true">DE</span><h3>Dermatología</h3><p>Consulta general de piel y anexos.</p></article>
+        <article class="specialty"><span aria-hidden="true">CA</span><h3>Cardiología</h3><p>Evaluación cardiovascular ambulatoria.</p></article>
+      </div>
+    </section>
+
+    <section class="section muted" id="horarios" aria-labelledby="horarios-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">AGENDA SIMULADA</p><h2 id="horarios-title">Horarios disponibles</h2></div>
+        <p>Los horarios son demostrativos y no representan disponibilidad clínica real.</p>
+      </div>
+      <div class="schedule" role="list" aria-label="Horarios simulados">
+        <div class="schedule-day" role="listitem"><strong>Lunes</strong><span>09:00</span><span>10:30</span><span>15:00</span></div>
+        <div class="schedule-day" role="listitem"><strong>Martes</strong><span>08:30</span><span>11:00</span><span>16:30</span></div>
+        <div class="schedule-day" role="listitem"><strong>Miércoles</strong><span>09:30</span><span>12:00</span><span>17:00</span></div>
+        <div class="schedule-day" role="listitem"><strong>Jueves</strong><span>10:00</span><span>14:30</span><span>18:00</span></div>
+      </div>
+    </section>
+
+    <section class="section request-section" id="solicitud" aria-labelledby="solicitud-title">
+      <div class="request-copy">
+        <p class="eyebrow">SOLICITUD DE DEMOSTRACIÓN</p>
+        <h2 id="solicitud-title">Simula la solicitud de una hora.</h2>
+        <p>El formulario no envía ni almacena información. Su objetivo es representar el flujo visual solicitado en el caso de estudio.</p>
+        <ul>
+          <li>Sin API ni base de datos.</li>
+          <li>Sin credenciales ni datos personales.</li>
+          <li>Ejecución exclusivamente local.</li>
+        </ul>
+      </div>
+      <form id="appointmentForm" class="appointment-form" novalidate>
+        <label for="specialty">Especialidad</label>
+        <select id="specialty" required>
+          <option value="">Selecciona una opción</option>
+          <option>Medicina General</option><option>Pediatría</option><option>Ginecología</option>
+          <option>Traumatología</option><option>Dermatología</option><option>Cardiología</option>
+        </select>
+        <div class="form-row">
+          <div><label for="date">Fecha simulada</label><input id="date" type="date" required></div>
+          <div><label for="time">Horario</label><select id="time" required><option value="">Selecciona</option><option>09:00</option><option>10:30</option><option>12:00</option><option>15:00</option><option>17:00</option></select></div>
+        </div>
+        <label for="mode">Modalidad</label>
+        <select id="mode" required><option>Presencial</option><option>Teleorientación simulada</option></select>
+        <button class="button primary full" type="submit">Registrar solicitud simulada</button>
+        <p id="formMessage" class="form-message" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <div><strong>AgendaTurnos</strong><span>Proyecto académico DevOps · Unidad 3</span></div>
+    <p>No corresponde a un servicio médico real. No procesa ni almacena datos.</p>
+  </footer>
+</body>
+</html>

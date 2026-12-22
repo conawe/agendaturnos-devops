@@ -1,0 +1,11 @@
+.env
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Evidencias generadas localmente: se integran en el informe, no se versionan.
+evidencias/*.txt
+evidencias/*.csv
+evidencias/*.log
+evidencias/*.png
+!evidencias/README.md

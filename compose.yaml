@@ -1,0 +1,34 @@
+services:
+  agendaturnos:
+    build:
+      context: .
+    image: agendaturnos:${APP_VERSION:-1.0.0}
+    container_name: agendaturnos-web
+
+    # Se publica solo en loopback para restringir el acceso al computador local.
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8080}:80"
+
+    restart: unless-stopped
+
+    # Verifica periódicamente la ruta obligatoria del servicio.
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/verificacion.html"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+    # Límites formativos para contextualizar las mediciones de docker stats.
+    mem_limit: 128m
+    cpus: 0.50
+
+    security_opt:
+      - no-new-privileges:true
+
+    # Evita crecimiento indefinido de los archivos de log del contenedor.
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
