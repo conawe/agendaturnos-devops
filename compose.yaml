@@ -13,7 +13,7 @@ services:
 
     # Verifica periódicamente la ruta obligatoria del servicio.
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost/verificacion.html"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/verificacion.html"]
       interval: 5s
       timeout: 3s
       retries: 10
